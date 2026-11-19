@@ -9,6 +9,7 @@ import io
 import logging
 import re
 import wave
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
@@ -17,6 +18,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 import backend.services.privacy as privacy
 from backend.app_config import get_audio_chunk_dir
 from backend.auth import (
+    current_active_user,
     current_active_user_optional,
     current_superuser,
     get_user_from_token_param,
@@ -515,6 +517,30 @@ async def upload_audio_files(
     """
     return await audio_controller.upload_and_process_audio_files(
         current_user, files, device_name, annotation_only=annotation_only
+    )
+
+
+@router.post("/upload/device")
+async def upload_device_recording(
+    current_user: User = Depends(current_active_user),
+    files: list[UploadFile] = File(...),
+    device_name: str = Query(
+        default="device-storage", description="Device that stored the recording"
+    ),
+    captured_at: Optional[datetime] = Query(
+        default=None,
+        description="Wall-clock time of the first sample, with a UTC offset",
+    ),
+):
+    """A recording the user's own device stored while it was offline. Any signed-in user.
+
+    The conversation belongs to the caller. With `captured_at` the audio has a proven
+    time; without it the time is unknown (downstream consumers of timed audio skip it).
+    """
+    if captured_at is not None and captured_at.tzinfo is None:
+        raise HTTPException(status_code=422, detail="captured_at needs a UTC offset")
+    return await audio_controller.upload_and_process_audio_files(
+        current_user, files, device_name, captured_at=captured_at
     )
 
 
