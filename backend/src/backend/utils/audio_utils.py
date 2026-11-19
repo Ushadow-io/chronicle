@@ -145,6 +145,12 @@ async def convert_any_to_wav(file_data: bytes, file_extension: str) -> bytes:
 
     cmd = [
         "ffmpeg",
+        # The input is bytes on stdin only: a crafted file (e.g. a playlist) must not make
+        # FFmpeg open a local file or a network address.
+        "-protocol_whitelist",
+        "pipe",
+        # Ogg uploads can come from any signed-in user: no format guessing for them.
+        *(["-f", "ogg"] if ext == ".ogg" else []),
         "-i",
         "pipe:0",
         "-vn",  # Strip video track (no-op for audio-only files)
@@ -171,7 +177,8 @@ async def convert_any_to_wav(file_data: bytes, file_extension: str) -> bytes:
     if process.returncode != 0:
         error_msg = stderr.decode() if stderr else "Unknown error"
         audio_logger.error(f"FFmpeg conversion failed for {ext}: {error_msg}")
-        raise AudioValidationError(f"Failed to convert {ext} file to WAV: {error_msg}")
+        # FFmpeg's own text stays in the log: it can name paths and build details.
+        raise AudioValidationError(f"Failed to convert {ext} file to WAV")
 
     audio_logger.info(f"Converted {ext} to WAV: {len(file_data)} → {len(stdout)} bytes")
 

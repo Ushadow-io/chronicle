@@ -520,6 +520,26 @@ async def upload_audio_files(
     )
 
 
+DEVICE_UPLOAD_MAX_BYTES = 200 * 1024 * 1024  # about 24 hours of Opus from a wearable
+_OGG_MAGIC = b"OggS"
+
+
+async def _check_device_recording(files: list[UploadFile]) -> None:
+    """A device upload is open to every user, so it is narrow: one Ogg file, bounded size.
+    No video, no other container (those stay on the admin-only /upload)."""
+    if len(files) != 1:
+        raise HTTPException(status_code=422, detail="Send one recording per request")
+    file = files[0]
+    if not (file.filename or "").lower().endswith(".ogg"):
+        raise HTTPException(status_code=415, detail="A device recording must be an .ogg file")
+    if file.size is None or file.size > DEVICE_UPLOAD_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="The recording is too large")
+    head = await file.read(len(_OGG_MAGIC))
+    await file.seek(0)
+    if head != _OGG_MAGIC:
+        raise HTTPException(status_code=415, detail="The file is not Ogg audio")
+
+
 @router.post("/upload/device")
 async def upload_device_recording(
     current_user: User = Depends(current_active_user),
@@ -539,6 +559,7 @@ async def upload_device_recording(
     """
     if captured_at is not None and captured_at.tzinfo is None:
         raise HTTPException(status_code=422, detail="captured_at needs a UTC offset")
+    await _check_device_recording(files)
     return await audio_controller.upload_and_process_audio_files(
         current_user, files, device_name, captured_at=captured_at
     )
