@@ -39,6 +39,7 @@ from backend.services.memory import get_memory_service
 from backend.services.memory.audit import MemoryCause, UpdateStrategy
 from backend.users import User
 from backend.workers.memory_jobs import enqueue_memory_processing
+from backend.workers.voice_teaching_jobs import enqueue_voice_teaching
 
 logger = logging.getLogger(__name__)
 
@@ -1327,6 +1328,9 @@ async def apply_diarization_annotations(
             logger.info(
                 f"Skipping memory reprocessing for memory-excluded conversation {conversation_id[:8]}"
             )
+
+        # Learn the named voices in the queue, never in this request.
+        enqueue_voice_teaching(conversation_id)
 
         return JSONResponse(
             content={
