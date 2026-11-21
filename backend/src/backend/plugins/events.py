@@ -44,6 +44,10 @@ class PluginEvent(str, Enum):
         "memory.processed",
         "After memories are extracted from a conversation",
     )
+    TRANSCRIPT_REVISED = (
+        "transcript.revised",
+        "A human edit made a new active transcript version (before memory runs again)",
+    )
     CONVERSATION_STARRED = (
         "conversation.starred",
         "Fires when a conversation is starred or unstarred",

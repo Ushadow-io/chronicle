@@ -171,6 +171,21 @@ class BasePlugin(ABC):
         """
         pass
 
+    async def on_transcript_revised(
+        self, context: PluginContext
+    ) -> Optional[PluginResult]:
+        """
+        Called when a human edit (e.g. a named speaker) made a new active
+        transcript version. Fires before any processing job the edit starts.
+
+        Context data contains:
+            - conversation_id: str - Conversation identifier
+
+        Returns:
+            PluginResult with success status, optional message, and should_continue flag
+        """
+        pass
+
     async def on_memory_processed(
         self, context: PluginContext
     ) -> Optional[PluginResult]:

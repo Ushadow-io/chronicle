@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowUp, Loader2 } from 'lucide-react'
 import { conversationsApi } from '../services/api'
+import MemoryDiffView from './MemoryDiffView'
 import { Card, MetadataChip, StateBadge } from './ui'
 
 interface MemoryAuditEntry {
@@ -28,6 +30,8 @@ export default function MemoryAuditCard({ conversationId }: { conversationId: st
   const [entries, setEntries] = useState<MemoryAuditEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // The entry whose note text is open.
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -58,6 +62,9 @@ export default function MemoryAuditCard({ conversationId }: { conversationId: st
         <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase whitespace-nowrap">
           Memory History
         </h3>
+        <Link to="/memory-ledger" data-testid="memory-history-open-ledger" className="whitespace-nowrap text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+          Open Memory Ledger
+        </Link>
         <a href="#transcript" className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
           <ArrowUp className="h-3.5 w-3.5" /> Back to transcript
         </a>
@@ -75,7 +82,8 @@ export default function MemoryAuditCard({ conversationId }: { conversationId: st
       {!loading && !error && (
         <ul className="grid grid-cols-1 xl:grid-cols-2 gap-x-8 gap-y-3 text-sm">
           {entries.map((entry) => (
-            <li key={entry.id} className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+            <li key={entry.id} className={openId === entry.id ? 'xl:col-span-2' : undefined}>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {isDestructiveOp(entry.operation) ? (
@@ -95,6 +103,19 @@ export default function MemoryAuditCard({ conversationId }: { conversationId: st
               <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
                 {formatTime(entry.created_at)}
               </span>
+              {entry.note_path && (
+                <button
+                  type="button"
+                  data-testid={`memory-history-read-${entry.id}`}
+                  aria-expanded={openId === entry.id}
+                  onClick={() => setOpenId(openId === entry.id ? null : entry.id)}
+                  className="shrink-0 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  {openId === entry.id ? 'Hide note' : 'Read note'}
+                </button>
+              )}
+              </div>
+              {openId === entry.id && <MemoryDiffView entryId={entry.id} />}
             </li>
           ))}
         </ul>

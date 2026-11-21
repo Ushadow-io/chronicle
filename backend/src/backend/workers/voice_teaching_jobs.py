@@ -1,4 +1,7 @@
-"""Teach voices from the speaker names a user just applied to one conversation.
+"""Publish and learn the speaker names a user just applied to one conversation.
+
+First the job tells plugins the transcript has a new version (``transcript.revised``),
+so a slow memory job never delays them. Then it teaches the voices.
 
 The diarization apply route enqueues this job, so enrollment never runs inside
 the web request and waits its turn on a busy local machine. Unlike the
@@ -116,6 +119,30 @@ async def _teach_clip(client, conversation, visibility, name: str, segment) -> s
     return "appended" if existing else "enrolled"
 
 
+async def _announce_revision(conversation) -> None:
+    """Tell plugins the transcript changed now: no processing job may delay that."""
+    if conversation.memory_space_id:
+        return  # an isolated space publishes on merge, not here
+    # Lazy import: plugin_service imports workers.
+    from backend.plugins.events import PluginEvent
+    from backend.services.plugin_service import dispatch_plugin_event
+
+    try:
+        await dispatch_plugin_event(
+            event=PluginEvent.TRANSCRIPT_REVISED,
+            user_id=str(conversation.user_id),
+            data={"conversation_id": conversation.conversation_id},
+            description=f"conversation={conversation.conversation_id[:12]}",
+        )
+    except privacy.PrivacyHeld:
+        logger.info(
+            "Transcript revision of %s held by privacy",
+            conversation.conversation_id[:8],
+        )
+    except Exception:  # noqa: BLE001 - a plugin must not stop voice teaching
+        logger.exception("Transcript revision event failed")
+
+
 @async_job(redis=False, beanie=True, timeout=TEACH_TIMEOUT_SECONDS)
 async def teach_voices_job(conversation_id: str) -> dict:
     counts = {"enrolled": 0, "appended": 0, "skipped": 0, "failed": 0}
@@ -125,6 +152,7 @@ async def teach_voices_job(conversation_id: str) -> dict:
     )
     if not conversation or not conversation.active_transcript:
         return {**result, "message": "Conversation has no transcript"}
+    await _announce_revision(conversation)
     pending = [
         annotation
         for annotation in await Annotation.find(

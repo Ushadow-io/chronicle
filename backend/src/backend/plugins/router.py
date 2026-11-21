@@ -577,6 +577,8 @@ class PluginRouter:
             return await plugin.on_conversation_complete(context)
         elif event in (PluginEvent.MEMORY_PROCESSED,):
             return await plugin.on_memory_processed(context)
+        elif event == PluginEvent.TRANSCRIPT_REVISED:
+            return await plugin.on_transcript_revised(context)
         elif event == PluginEvent.CONVERSATION_STARRED:
             return await plugin.on_conversation_starred(context)
         elif event == PluginEvent.WAKE_WORD_DETECTED:
