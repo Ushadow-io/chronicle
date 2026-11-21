@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from backend.auth import current_active_user
 from backend.constants import BACKGROUND_SPEECH_LABEL, NOISE_LABEL
+from backend.config_loader import get_service_config
 from backend.controllers import background_bucket_controller
 from backend.controllers.queue_controller import conversation_edit_chain_in_flight
 from backend.models.annotation import (
@@ -133,8 +134,15 @@ def _apply_diarization_label(segment, corrected_speaker: str) -> None:
 
 
 def _should_reprocess_memory(conversation: Conversation) -> bool:
-    """False for annotation/training imports that are explicitly excluded from memory."""
-    return not getattr(conversation, "memory_excluded", False)
+    """False when an edit must not start a memory job.
+
+    That is: an annotation/training import that is explicitly excluded from
+    memory, or a deployment that turned Chronicle's own memory off
+    (``memory.extraction.enabled: false``) because another system owns memory.
+    """
+    if getattr(conversation, "memory_excluded", False):
+        return False
+    return bool(get_service_config("memory.extraction").get("enabled", True))
 
 
 @router.get("/suggestions")
