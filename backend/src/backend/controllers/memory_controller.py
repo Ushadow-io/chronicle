@@ -41,27 +41,35 @@ async def get_memory_audit(
     each change (memory extraction, speaker reprocess, or an inbound Obsidian edit).
     """
     try:
-        target_user_id = _resolve_target_user(user, user_id)
+        # An admin with no user filter sees every user's ledger (a device's
+        # recordings and notes often belong to another account than the admin's).
+        everyone = user.is_superuser and not user_id
+        target_user_id = None if everyone else _resolve_target_user(user, user_id)
 
-        query = MemoryAuditEntry.find(MemoryAuditEntry.user_id == target_user_id)
-        query = query.find(MemoryAuditEntry.memory_space_id == None)  # noqa: E711
+        query = MemoryAuditEntry.find(
+            MemoryAuditEntry.memory_space_id == None
+        )  # noqa: E711
+        if target_user_id:
+            query = query.find(MemoryAuditEntry.user_id == target_user_id)
         if conversation_id:
             query = query.find(MemoryAuditEntry.conversation_id == conversation_id)
 
         entries = await query.sort(-MemoryAuditEntry.created_at).limit(limit).to_list()
 
-        private_paths = {
-            path.casefold()
-            for path in await privacy.quarantined_vault_paths(target_user_id)
-        }
+        private_paths: dict[str, set[str]] = {}
+        for owner in {entry.user_id for entry in entries}:
+            private_paths[owner] = {
+                path.casefold() for path in await privacy.quarantined_vault_paths(owner)
+            }
         entries = [
             entry
             for entry in entries
-            if not entry.note_path or entry.note_path.casefold() not in private_paths
+            if not entry.note_path
+            or entry.note_path.casefold() not in private_paths[entry.user_id]
         ]
 
         return {
-            "user_id": target_user_id,
+            "user_id": target_user_id or "all",
             "count": len(entries),
             "entries": [_memory_audit_to_dict(e) for e in entries],
         }

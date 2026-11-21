@@ -322,7 +322,8 @@ function ChangeHistory() {
             type="text"
             value={userIdFilter}
             onChange={e => setUserIdFilter(e.target.value)}
-            placeholder="user_id (admin)"
+            placeholder="user_id (empty: all users)"
+            data-testid="memory-ledger-user-filter"
             className="w-44 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
           />
         )}
