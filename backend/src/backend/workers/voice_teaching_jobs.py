@@ -161,6 +161,12 @@ async def teach_voices_job(conversation_id: str) -> dict:
                 except Exception as error:
                     counts["failed"] += 1
                     failed_ids.add(annotation.id)
+                    logger.warning(
+                        "🎤 Voice teaching for %s: a clip of %.1fs failed: %s",
+                        conversation_id[:8],
+                        segment.end - segment.start,
+                        error,
+                    )
                     await _mark_trained(annotation, f"Teach failed: {error}")
         async with visibility.publication():
             for annotation in pending:

@@ -12,6 +12,7 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from backend.auth import current_active_user
 from backend.constants import BACKGROUND_SPEECH_LABEL, NOISE_LABEL
@@ -1002,6 +1003,83 @@ async def create_diarization_annotation(
         raise HTTPException(
             status_code=500,
             detail=f"Failed to create diarization annotation: {type(e).__name__}",
+        )
+
+
+class SpeakerRename(BaseModel):
+    """Name every segment that carries one speaker label."""
+
+    original_speaker: str = Field(min_length=1, max_length=200)
+    corrected_speaker: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/diarization/{conversation_id}/rename")
+async def rename_speaker(
+    conversation_id: str,
+    body: SpeakerRename,
+    current_user: User = Depends(current_active_user),
+):
+    """
+    Create one diarization annotation per segment of a speaker label.
+
+    One request for a whole voice group, instead of one request per segment
+    (each of which loads the conversation again). Like the single-segment
+    route, nothing is applied yet: call ``/diarization/{id}/apply`` after.
+    """
+    try:
+        conversation = await Conversation.find_one(
+            Conversation.conversation_id == conversation_id,
+            Conversation.user_id == current_user.user_id,
+        )
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        privacy_owner = str(conversation.user_id)
+        privacy_snapshot = await privacy.require_record(conversation)
+        await privacy.assert_current(privacy_owner, privacy_snapshot)
+
+        active_transcript = conversation.active_transcript
+        if not active_transcript:
+            raise HTTPException(status_code=404, detail="No active transcript found")
+        annotations = [
+            Annotation(
+                annotation_type=AnnotationType.DIARIZATION,
+                user_id=current_user.user_id,
+                conversation_id=conversation_id,
+                segment_index=index,
+                original_speaker=body.original_speaker,
+                corrected_speaker=body.corrected_speaker,
+                segment_start_time=segment.start,
+                original_text="",
+                corrected_text="",
+                status=AnnotationStatus.ACCEPTED,
+                processed=False,
+            )
+            for index, segment in enumerate(active_transcript.segments)
+            if segment.speaker == body.original_speaker
+        ]
+        if annotations:
+            async with privacy.distributed_lock(
+                privacy.timeline_publication_lock(privacy_owner),
+                timeout=120,
+                blocking_timeout=30,
+                renew=True,
+            ):
+                await privacy.assert_current(privacy_owner, privacy_snapshot)
+                await Annotation.insert_many(annotations)
+                await privacy.assert_current(privacy_owner, privacy_snapshot)
+        logger.info(
+            f"Created {len(annotations)} diarization annotations for conversation {conversation_id} in one rename"
+        )
+        return JSONResponse(content={"created": len(annotations)})
+
+    except HTTPException:
+        raise
+    except privacy.PrivacyHeld:
+        raise
+    except Exception as e:
+        logger.error(f"Error renaming speaker: {type(e).__name__}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to rename speaker: {type(e).__name__}"
         )
 
 
