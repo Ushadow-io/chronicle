@@ -22,3 +22,11 @@ def test_alias_is_mapped_before_zone_file_validation(monkeypatch):
     monkeypatch.setattr(timezone, "ZoneInfo", zone_info)
 
     assert canonical_timezone("Legacy/Browser") == "UTC"
+
+
+def test_utc_has_one_key_whatever_the_host_link_table_says(monkeypatch):
+    for table in ({}, {"UTC": "Etc/UTC", "Etc/UCT": "Etc/UTC", "Zulu": "Etc/UTC"}):
+        monkeypatch.setattr(timezone, "_timezone_aliases", lambda table=table: table)
+        assert canonical_timezone("UTC") == "UTC"
+        assert canonical_timezone("Etc/UTC") == "UTC"
+    assert canonical_timezone("Zulu") == "UTC"

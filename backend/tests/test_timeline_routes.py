@@ -966,7 +966,7 @@ async def test_grouping_request_queues_generation_without_waiting(monkeypatch):
         "generated_at": None,
     }
     queued.assert_awaited_once_with(
-        str(user.id), date(2026, 8, 6), "Etc/UTC", day.current_snapshot_id
+        str(user.id), date(2026, 8, 6), "UTC", day.current_snapshot_id
     )
 
 

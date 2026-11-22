@@ -29,4 +29,9 @@ def canonical_timezone(value: str) -> str:
         ZoneInfo(canonical)
     except ZoneInfoNotFoundError as error:
         raise ValueError("unknown IANA timezone") from error
+    # UTC has one key whatever the host tzdb says. Hosts with a link table map
+    # "UTC" to "Etc/UTC"; hosts without one keep "UTC". Days saved on either
+    # kind of host must stay reachable after the image changes.
+    if canonical == "Etc/UTC":
+        return "UTC"
     return canonical
