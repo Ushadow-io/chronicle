@@ -87,7 +87,7 @@ it('shows evidence for the selected interval and confirms only unsettled session
       entities: [], salience: 'routine', attention_reasons: [], needs_attention: false }],
   } satisfies DayReviewProjection
   const confirm = vi.fn(), edit = vi.fn(), reject = vi.fn()
-  render(<QueryClientProvider client={new QueryClient()}><SessionStructureReview projection={projection} episodes={members} unstableEpisodes={[members[0]]} timezone="Asia/Kolkata" onConfirm={confirm} onEdit={edit} onNotActivity={reject} /></QueryClientProvider>)
+  render(<QueryClientProvider client={new QueryClient()}><SessionStructureReview projection={projection} episodes={members} unstableEpisodes={[members[0]]} onConfirm={confirm} onEdit={edit} onNotActivity={reject} /></QueryClientProvider>)
   fireEvent.click(screen.getByText('Why these episodes were grouped'))
   expect(screen.getByText('One activity captured twice')).toBeVisible()
   expect(screen.getByText(/Accepted grouping/)).toBeVisible()

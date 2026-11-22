@@ -53,8 +53,8 @@ function durationLabel(startedAt: string, endedAt: string) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
-function clockRange(startedAt: string, endedAt: string, timezone: string) {
-  const options: Intl.DateTimeFormatOptions = { timeZone: timezone, hour: 'numeric', minute: '2-digit' }
+function clockRange(startedAt: string, endedAt: string, zone: string) {
+  const options: Intl.DateTimeFormatOptions = { timeZone: zone, hour: 'numeric', minute: '2-digit' }
   return `${sourceDate(startedAt).toLocaleTimeString('en-IN', options)} – ${sourceDate(endedAt).toLocaleTimeString('en-IN', options)}`
 }
 
@@ -292,7 +292,7 @@ export default function EpisodeDetail() {
   const { episodeId } = useParams<{ episodeId: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { timezone } = useTimelineTimezone()
+  const { timezone, displayTimezone } = useTimelineTimezone()
 
   const [editing, setEditing] = useState(false)
   const [draftTitle, setDraftTitle] = useState('')
@@ -385,7 +385,7 @@ export default function EpisodeDetail() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
           <span className="inline-flex items-center gap-1.5">
             <Clock3 className="h-3.5 w-3.5" />
-            {sourceDate(episode.started_at).toLocaleDateString('en-IN', { timeZone: timezone, day: 'numeric', month: 'short', year: 'numeric' })} · {clockRange(episode.started_at, episode.ended_at, timezone)} ({timezone})
+            {sourceDate(episode.started_at).toLocaleDateString('en-IN', { timeZone: displayTimezone, day: 'numeric', month: 'short', year: 'numeric' })} · {clockRange(episode.started_at, episode.ended_at, displayTimezone)} ({displayTimezone})
           </span>
           <span>· {durationLabel(episode.started_at, episode.ended_at)}</span>
           <span>· {episode.kind.replace(/_/g, ' ')}</span>
@@ -546,7 +546,7 @@ export default function EpisodeDetail() {
               return (
                 <li key={ref.evidence_id} className="flex gap-3 text-sm">
                   <time className="w-16 flex-shrink-0 text-xs text-gray-500 dark:text-gray-400">
-                    {sourceDate(ref.started_at).toLocaleTimeString('en-IN', { timeZone: timezone, hour: 'numeric', minute: '2-digit' })}
+                    {sourceDate(ref.started_at).toLocaleTimeString('en-IN', { timeZone: displayTimezone, hour: 'numeric', minute: '2-digit' })}
                   </time>
                   <div className="min-w-0">
                     <div className="truncate text-gray-800 dark:text-gray-200">{label}</div>
@@ -571,7 +571,7 @@ export default function EpisodeDetail() {
             {[...frames, ...photos].map(ref => (
               <li key={ref.evidence_id} className="flex gap-3 text-sm">
                 <time className="w-16 flex-shrink-0 text-xs text-gray-500 dark:text-gray-400">
-                  {sourceDate(ref.started_at).toLocaleTimeString('en-IN', { timeZone: timezone, hour: 'numeric', minute: '2-digit' })}
+                  {sourceDate(ref.started_at).toLocaleTimeString('en-IN', { timeZone: displayTimezone, hour: 'numeric', minute: '2-digit' })}
                 </time>
                 <span className="min-w-0 truncate text-gray-800 dark:text-gray-200">
                   {describeEvidence(ref).label}

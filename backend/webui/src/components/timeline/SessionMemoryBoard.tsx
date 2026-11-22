@@ -6,16 +6,16 @@ import { ChevronDown, Image, Monitor, Mic, Volume2, Check, Loader2 } from 'lucid
 import { MemorySession, SessionSource, timelineApi } from '../../services/api'
 import { Button } from '../ui'
 import { CandidateChanges } from './ReviewDesk'
-import { formatTime } from '../../utils/datetime'
+import { formatTime, getDisplayTimezone } from '../../utils/datetime'
 
 const busyStates = ['queued', 'generating', 'checking', 'applying', 'regenerating']
 const quietStates = ['excluded', 'deferred', 'no_changes', 'applied', 'rejected']
-const clock = (value: string, timezone: string) => new Date(value).toLocaleTimeString('en-IN', { timeZone: timezone, hour: 'numeric', minute: '2-digit' })
-function sessionTime(session: MemorySession, timezone: string) {
-  const options = { timeZone: timezone, day: 'numeric', month: 'short' } as const
+const clock = (value: string) => new Date(value).toLocaleTimeString('en-IN', { timeZone: getDisplayTimezone(), hour: 'numeric', minute: '2-digit' })
+function sessionTime(session: MemorySession) {
+  const options = { timeZone: getDisplayTimezone(), day: 'numeric', month: 'short' } as const
   const startDay = new Date(session.started_at).toLocaleDateString('en-IN', options)
   const endDay = new Date(session.ended_at).toLocaleDateString('en-IN', options)
-  return startDay === endDay ? `${clock(session.started_at, timezone)}–${clock(session.ended_at, timezone)}` : `${startDay}, ${clock(session.started_at, timezone)}–${endDay}, ${clock(session.ended_at, timezone)}`
+  return startDay === endDay ? `${clock(session.started_at)}–${clock(session.ended_at)}` : `${startDay}, ${clock(session.started_at)}–${endDay}, ${clock(session.ended_at)}`
 }
 function errorMessage(error: unknown) {
   const e = error as { response?: { data?: { detail?: string } }; message?: string }
@@ -122,7 +122,7 @@ function SessionRow({ session, day, timezone }: { session: MemorySession; day: s
       <button className="flex min-w-0 flex-1 gap-3 text-left focus-visible:outline-[var(--tape-focus)]" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronDown className={`mt-1 h-4 w-4 shrink-0 transition-transform ${open ? '' : '-rotate-90'}`} />
         <span className="min-w-0">
-          <span className="block text-xs text-gray-600 dark:text-gray-400">{sessionTime(session, timezone)} · {session.origin === 'human' ? 'Reviewed session' : 'Organized automatically'}</span>
+          <span className="block text-xs text-gray-600 dark:text-gray-400">{sessionTime(session)} · {session.origin === 'human' ? 'Reviewed session' : 'Organized automatically'}</span>
           <span className="mt-1 block break-words text-base font-semibold">{session.title}</span>
           {session.refresh_assessment?.verdict === 'useful' && <span className="mt-1 block text-xs text-amber-800 dark:text-amber-300" title={session.refresh_assessment.reason}>New context available · review suggested refreshes above</span>}
           <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }} className="mt-1 text-sm text-gray-600 dark:text-gray-300">{session.summary}</span>
@@ -174,7 +174,7 @@ function SessionRow({ session, day, timezone }: { session: MemorySession; day: s
             <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-xs"><SourceIcon source={source} /><strong>{sourceLabel(source)}</strong><span className="break-all text-gray-600 dark:text-gray-400">{source.locator.capture_source_id}{source.locator.track_id ? ` · ${source.locator.track_id}` : ''}</span><span className="rounded bg-[var(--tape-chip)] px-1.5 py-0.5">{source.participation === 'supporting' ? 'Used for the account' : source.participation === 'background' ? 'Background context' : source.participation === 'uncertain' ? 'Attribution uncertain' : 'Excluded'}</span></div>
               <div className="relative my-2 h-1.5 overflow-hidden rounded bg-[var(--tape-chip)]" aria-hidden><div className={`absolute h-full rounded ${source.participation === 'supporting' ? 'bg-[var(--tape-focus)]' : 'bg-[var(--tape-line)]'}`} style={{ left: `${Math.max(0, Math.min(100, (new Date(source.started_at).getTime() - start) / duration * 100))}%`, width: `${Math.max(0.5, Math.min(100, (new Date(source.ended_at).getTime() - new Date(source.started_at).getTime()) / duration * 100))}%` }} /></div>
               {source.participation === 'uncertain' && <div className="mb-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" disabled={saving} onClick={() => decide.mutate({ action: 'attribute', keys: [source.key], role: 'user_statement' })}>I said this</Button><Button size="sm" variant="secondary" disabled={saving} onClick={() => decide.mutate({ action: 'attribute', keys: [source.key], role: 'third_party' })}>Another person speaking</Button><Button size="sm" variant="ghost" disabled={saving} onClick={() => decide.mutate({ action: 'attribute', keys: [source.key], role: 'media_content' })}>Media dialogue</Button></div>}
-              <details className="text-xs"><summary className="cursor-pointer text-[var(--tape-focus)]">Inspect source · {clock(source.started_at, timezone)}–{clock(source.ended_at, timezone)} · {source.role.replace(/_/g, ' ')}</summary><pre className="mt-2 max-h-52 overflow-auto whitespace-pre-wrap break-words font-sans">{source.excerpt || 'No text excerpt. Open its episode to inspect the original evidence.'}</pre><div className="mt-2 flex flex-wrap gap-3">{source.episode_keys.map(key => <Link key={key} className="text-[var(--tape-focus)] underline" to={`/timeline/key/${key}`}>Open episode evidence</Link>)}</div></details>
+              <details className="text-xs"><summary className="cursor-pointer text-[var(--tape-focus)]">Inspect source · {clock(source.started_at)}–{clock(source.ended_at)} · {source.role.replace(/_/g, ' ')}</summary><pre className="mt-2 max-h-52 overflow-auto whitespace-pre-wrap break-words font-sans">{source.excerpt || 'No text excerpt. Open its episode to inspect the original evidence.'}</pre><div className="mt-2 flex flex-wrap gap-3">{source.episode_keys.map(key => <Link key={key} className="text-[var(--tape-focus)] underline" to={`/timeline/key/${key}`}>Open episode evidence</Link>)}</div></details>
             </div>
           </div>
         </div>)}

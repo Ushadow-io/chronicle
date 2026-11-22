@@ -15,10 +15,7 @@ function shortDate(value: string) {
 /** URL-addressable home for selective episode and memory decisions. */
 export default function MemoryReviewWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const {
-    timezone, browserTimezone, storedTimezone, shouldOfferBrowserTimezone,
-    saveBrowserTimezone, savingBrowserTimezone,
-  } = useTimelineTimezone()
+  const { timezone } = useTimelineTimezone()
   const today = localDate(new Date(), timezone)
   const requestedDay = dateFromSearch(`?${searchParams.toString()}`, '')
   const queue = useQuery({
@@ -81,14 +78,6 @@ export default function MemoryReviewWorkspace() {
         </Link>
       </div>
 
-      {shouldOfferBrowserTimezone && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--tape-line)] bg-[var(--tape-paper)] px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
-          <span>{storedTimezone ? `Times are shown in ${storedTimezone}; this browser reports ${browserTimezone}.` : `Using browser timezone: ${browserTimezone}.`}</span>
-          <Button variant="ghost" size="sm" onClick={saveBrowserTimezone} disabled={savingBrowserTimezone}>
-            {storedTimezone ? 'Use browser timezone' : 'Save browser timezone'}
-          </Button>
-        </div>
-      )}
 
       {selectedDay.isLoading ? (
         <div className="flex h-40 items-center justify-center text-sm text-gray-500 dark:text-gray-400">Loading review day…</div>

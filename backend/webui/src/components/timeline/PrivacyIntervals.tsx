@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { LockKeyhole } from 'lucide-react'
 import { deviceInputApi, PrivacyInterval } from '../../services/api'
 import { Button } from '../ui'
+import { getDisplayTimezone } from '../../utils/datetime'
 
-export default function PrivacyIntervals({ intervals, timezone }: { intervals: PrivacyInterval[]; timezone: string }) {
+export default function PrivacyIntervals({ intervals }: { intervals: PrivacyInterval[] }) {
   const queries = useQueryClient()
   const decision = useMutation({
     mutationFn: ({ interval, choice }: { interval: PrivacyInterval; choice: 'allowed' | 'excluded' }) =>
@@ -18,7 +19,7 @@ export default function PrivacyIntervals({ intervals, timezone }: { intervals: P
   })
   if (!intervals.length) return null
   const clock = (value: string) => new Date(value).toLocaleTimeString([], {
-    timeZone: timezone, hour: '2-digit', minute: '2-digit', second: '2-digit',
+    timeZone: getDisplayTimezone(), hour: '2-digit', minute: '2-digit', second: '2-digit',
   })
   return <section aria-label="Private capture intervals" className="divide-y divide-[var(--tape-line)] rounded-lg border border-[var(--tape-line)] bg-[var(--tape-paper)] text-[var(--tape-ink)]">
     {intervals.map(interval => <div key={`${interval.source_id}:${interval.started_at}`} className="grid grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-3 py-2 text-sm sm:flex sm:items-center">

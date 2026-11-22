@@ -17,7 +17,7 @@ const interval: PrivacyInterval = {
 
 function show() {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
-    <PrivacyIntervals intervals={[interval]} timezone="Asia/Kolkata" />
+    <PrivacyIntervals intervals={[interval]} />
   </QueryClientProvider>)
 }
 

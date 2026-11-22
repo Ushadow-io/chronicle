@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { TimelineEpisode, timelineApi } from '../../services/api'
 import { Button } from '../ui'
+import { getDisplayTimezone } from '../../utils/datetime'
 
 export default function MemorySelectionPanel({ day, timezone, snapshotId, episodes }: {
   day: string; timezone: string; snapshotId: string | null | undefined; episodes: TimelineEpisode[]
@@ -42,7 +43,7 @@ export default function MemorySelectionPanel({ day, timezone, snapshotId, episod
           const busy = selections.data?.proposals.some(p => p.active && p.selected_episodes.some(r => `${r.episode_key}:${r.revision}` === token))
           return <label key={token} className="flex items-start gap-2 rounded p-2 hover:bg-[var(--tape-paper-raised)]">
             <input type="checkbox" className="mt-1" disabled={busy || submit.isPending} checked={selected.has(token)} onChange={() => setSelected(value => { const next = new Set(value); next.has(token) ? next.delete(token) : next.add(token); return next })} />
-            <span className="min-w-0 text-sm"><span className="font-medium">{episode.title}</span><span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-300">{new Date(episode.started_at).toLocaleString('en-IN', { timeZone: timezone, dateStyle: 'medium', timeStyle: 'short' })} · {outcome?.state.replace(/_/g, ' ') || 'undecided'}{episode.memory_policy === 'reference' ? ' · reference only' : ''}{outcome && ` · ${outcome.accepted_changes} accepted, ${outcome.rejected_changes} rejected${outcome.daily_recorded ? ' · in Daily' : ''}`}</span></span>
+            <span className="min-w-0 text-sm"><span className="font-medium">{episode.title}</span><span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-300">{new Date(episode.started_at).toLocaleString('en-IN', { timeZone: getDisplayTimezone(), dateStyle: 'medium', timeStyle: 'short' })} · {outcome?.state.replace(/_/g, ' ') || 'undecided'}{episode.memory_policy === 'reference' ? ' · reference only' : ''}{outcome && ` · ${outcome.accepted_changes} accepted, ${outcome.rejected_changes} rejected${outcome.daily_recorded ? ' · in Daily' : ''}`}</span></span>
           </label>
         })}
       </div>

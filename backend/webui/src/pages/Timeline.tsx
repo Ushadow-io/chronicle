@@ -138,10 +138,7 @@ function CoverageInspector({ coverage }: { coverage: TapeCoverageInterval[] }) {
 export default function Timeline() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
-  const {
-    timezone, browserTimezone, storedTimezone, shouldOfferBrowserTimezone,
-    saveBrowserTimezone, savingBrowserTimezone,
-  } = useTimelineTimezone()
+  const { timezone, displayTimezone } = useTimelineTimezone()
   const today = localDate(new Date(), timezone)
   const day = dateFromSearch(`?${searchParams.toString()}`, today)
   const [showRaw, setShowRaw] = useState(false)
@@ -335,12 +332,6 @@ export default function Timeline() {
         </div>
       </header>
 
-      {shouldOfferBrowserTimezone && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--tape-line)] bg-[var(--tape-paper)] px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
-          <span>{storedTimezone ? `Times are shown in ${storedTimezone}; this browser reports ${browserTimezone}.` : `Using browser timezone: ${browserTimezone}.`}</span>
-          <Button variant="ghost" size="sm" onClick={saveBrowserTimezone} disabled={savingBrowserTimezone}>{storedTimezone ? 'Use browser timezone' : 'Save browser timezone'}</Button>
-        </div>
-      )}
 
       <section className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--tape-line)] bg-[var(--tape-paper)] px-3 py-2.5 text-xs text-gray-600 dark:text-gray-300">
         {timeline.isFetching && <RefreshCw className="h-4 w-4 animate-spin text-gray-400" />}
@@ -368,13 +359,13 @@ export default function Timeline() {
           <div className="flex flex-wrap items-center gap-2">
             {(reconciliationStatus.state === 'queued' || reconciliationStatus.state === 'running') && <RefreshCw className="h-4 w-4 animate-spin" />}
             {(reconciliationStatus.state === 'blocked' || reconciliationStatus.state === 'failed') && <AlertTriangle className="h-4 w-4" />}
-            <span className="font-semibold">Reconciliation {reconciliationStatus.state}{reconciliationStatus.state === 'completed' && ` through ${new Date(reconciliationStatus.evidence_cutoff).toLocaleString('en-IN', { timeZone: timezone })} (${timezone})`}</span>
+            <span className="font-semibold">Reconciliation {reconciliationStatus.state}{reconciliationStatus.state === 'completed' && ` through ${new Date(reconciliationStatus.evidence_cutoff).toLocaleString('en-IN', { timeZone: displayTimezone })} (${displayTimezone})`}</span>
           </div>
           {reconciliationStatus.state !== 'completed' && reconciliationStatus.state !== 'cancelled' && <p className="mt-1.5">{readinessMessage(reconciliationStatus)}</p>}
-          <p className="mt-1 text-xs">{reconciliationStatus.state === 'completed' ? 'Later evidence is not included.' : `Evidence cutoff: ${new Date(reconciliationStatus.evidence_cutoff).toLocaleString('en-IN', { timeZone: timezone })} (${timezone}).`}</p>
+          <p className="mt-1 text-xs">{reconciliationStatus.state === 'completed' ? 'Later evidence is not included.' : `Evidence cutoff: ${new Date(reconciliationStatus.evidence_cutoff).toLocaleString('en-IN', { timeZone: displayTimezone })} (${displayTimezone}).`}</p>
           <details className="mt-2 text-xs">
             <summary className="cursor-pointer">Evidence details</summary>
-            <p className="mt-2">Checked {new Date(reconciliationStatus.checked_at).toLocaleString('en-IN', { timeZone: timezone })} ({timezone})</p>
+            <p className="mt-2">Checked {new Date(reconciliationStatus.checked_at).toLocaleString('en-IN', { timeZone: displayTimezone })} ({displayTimezone})</p>
           {visualEvidenceMessage(reconciliationStatus) && <p className="mt-1 text-xs opacity-80">{visualEvidenceMessage(reconciliationStatus)}</p>}
           {reconciliationStatus.immich_evidence && reconciliationStatus.immich_evidence.evidence_count > 0 && (
             <details className="mt-2 text-xs">
@@ -384,7 +375,7 @@ export default function Timeline() {
               <div className="mt-1 grid gap-1 opacity-80">
                 {reconciliationStatus.immich_evidence.windows.map(window => (
                   <span key={`${window.started_at}-${window.ended_at}`}>
-                    {new Date(window.started_at).toLocaleTimeString('en-IN', { timeZone: timezone, hour: '2-digit', minute: '2-digit' })}–{new Date(window.ended_at).toLocaleTimeString('en-IN', { timeZone: timezone, hour: '2-digit', minute: '2-digit' })}: {window.asset_count} photo{window.asset_count === 1 ? '' : 's'}, {window.helpful_asset_count} useful
+                    {new Date(window.started_at).toLocaleTimeString('en-IN', { timeZone: displayTimezone, hour: '2-digit', minute: '2-digit' })}–{new Date(window.ended_at).toLocaleTimeString('en-IN', { timeZone: displayTimezone, hour: '2-digit', minute: '2-digit' })}: {window.asset_count} photo{window.asset_count === 1 ? '' : 's'}, {window.helpful_asset_count} useful
                   </span>
                 ))}
               </div>
@@ -437,7 +428,7 @@ export default function Timeline() {
         </div>
       )}
       <CoverageInspector coverage={coverage} />
-      <PrivacyIntervals intervals={timeline.data?.coverage?.privacy_intervals || []} timezone={timezone} />
+      <PrivacyIntervals intervals={timeline.data?.coverage?.privacy_intervals || []} />
       <ContextRefreshes day={day} />
       {episodes.length > 0 && timeline.data?.current_snapshot_id && <SessionMemoryBoard day={day} timezone={timezone} snapshotId={timeline.data.current_snapshot_id} />}
       {(episodes.length > 0 || failedRanges.length > 0) && <details open={failedRanges.length > 0 || undefined} className="rounded-lg border border-[var(--tape-line)] p-3 text-[var(--tape-ink)]">
@@ -446,7 +437,6 @@ export default function Timeline() {
       {((timeline.data?.review && episodes.length > 0) || failedRanges.length > 0) && (
         <EpisodeReviewCheckpoint
           day={day}
-          timezone={timezone}
           review={timeline.data?.review || null}
           episodeCount={episodes.length}
           eligibleCount={memoryEligibleCount}

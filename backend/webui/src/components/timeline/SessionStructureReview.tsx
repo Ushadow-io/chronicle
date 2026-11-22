@@ -4,20 +4,20 @@ import { DayReviewProjection, TimelineEpisode } from '../../services/api'
 import { Button } from '../ui'
 import { EpisodeThumbnail } from './EpisodeCard'
 import { episodeDisplayTitle } from './episodePresentation'
+import { getDisplayTimezone } from '../../utils/datetime'
 
-const time = (value: string, timezone: string) => new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: timezone })
+const time = (value: string) => new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: getDisplayTimezone() })
 
-const timeRange = (start: string, end: string, timezone: string) => {
-  const crossDate = new Date(start).toLocaleDateString('en-CA', { timeZone: timezone }) !== new Date(end).toLocaleDateString('en-CA', { timeZone: timezone })
-  const label = (value: string) => `${time(value, timezone)}${crossDate ? ` (${new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: timezone })})` : ''}`
+const timeRange = (start: string, end: string) => {
+  const crossDate = new Date(start).toLocaleDateString('en-CA', { timeZone: getDisplayTimezone() }) !== new Date(end).toLocaleDateString('en-CA', { timeZone: getDisplayTimezone() })
+  const label = (value: string) => `${time(value)}${crossDate ? ` (${new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: getDisplayTimezone() })})` : ''}`
   return `${label(start)}–${label(end)}`
 }
 
-export default function SessionStructureReview({ projection, episodes, unstableEpisodes, timezone, confirmingSessionId, onConfirm, onEdit, onNotActivity, rejectingEpisodeId, rejectionError }: {
+export default function SessionStructureReview({ projection, episodes, unstableEpisodes, confirmingSessionId, onConfirm, onEdit, onNotActivity, rejectingEpisodeId, rejectionError }: {
   projection: DayReviewProjection
   episodes: TimelineEpisode[]
   unstableEpisodes: TimelineEpisode[]
-  timezone: string
   confirmingSessionId?: string | null
   onConfirm: (sessionId: string, episodes: TimelineEpisode[]) => void
   onEdit: (episode: TimelineEpisode) => void
@@ -51,7 +51,7 @@ export default function SessionStructureReview({ projection, episodes, unstableE
       <label className="min-w-0 flex-1">
         <span className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">{sessions.length} sessions left · {unstableEpisodes.length} episodes to check</span>
         <select aria-label="Choose session to review" value={open || ''} onChange={event => chooseSession(event.target.value)} className="min-h-10 w-full min-w-0 rounded-md border border-[var(--tape-line)] bg-[var(--tape-paper)] px-3 text-sm focus-visible:outline-[var(--tape-focus)]">
-          {sessions.map((group, index) => <option key={group.group_id} value={group.group_id}>{index + 1}. {time(group.started_at, timezone)} · {group.title}</option>)}
+          {sessions.map((group, index) => <option key={group.group_id} value={group.group_id}>{index + 1}. {time(group.started_at)} · {group.title}</option>)}
         </select>
       </label>
       <div className="flex shrink-0 gap-1 self-end">
@@ -92,7 +92,7 @@ export default function SessionStructureReview({ projection, episodes, unstableE
             <span className="inline-flex items-center gap-1">{group.semantic && <Check className="h-3 w-3" />}{group.semantic ? 'Accepted grouping' : 'Chronological session'}</span>
           </div>
           <h3 className="text-base font-semibold leading-6 sm:text-lg">{group.title}</h3>
-          <p className="mt-1 text-sm tabular-nums text-gray-600 dark:text-gray-300">{timeRange(group.started_at, group.ended_at, timezone)}</p>
+          <p className="mt-1 text-sm tabular-nums text-gray-600 dark:text-gray-300">{timeRange(group.started_at, group.ended_at)}</p>
         </header>
         {notices.length > 0 && <details className="group mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
           <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"><ChevronRight className="h-3.5 w-3.5 shrink-0 group-open:rotate-90" /><AlertTriangle className="h-3.5 w-3.5 shrink-0" /><span>{notices.join(' · ')}</span></summary>
@@ -106,13 +106,13 @@ export default function SessionStructureReview({ projection, episodes, unstableE
         <div className="grid min-w-0 rounded-lg border border-[var(--tape-line)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div className="min-w-0 rounded-t-lg bg-[var(--tape-paper)] p-3 lg:rounded-l-lg lg:rounded-tr-none">
             <div className="mb-3 flex items-baseline justify-between gap-2"><h4 className="text-xs font-semibold">Episode tape <span className="ml-1 font-normal text-gray-500 dark:text-gray-400">{members.length} intervals</span></h4><span className="text-[11px] text-gray-500 dark:text-gray-400">Select to inspect</span></div>
-            <div className="mb-2 flex justify-between text-[11px] tabular-nums text-gray-500 dark:text-gray-400"><span>{time(group.started_at, timezone)}</span><span>{time(group.ended_at, timezone)}</span></div>
+            <div className="mb-2 flex justify-between text-[11px] tabular-nums text-gray-500 dark:text-gray-400"><span>{time(group.started_at)}</span><span>{time(group.ended_at)}</span></div>
             <div className="max-h-48 space-y-1 overflow-y-auto pr-1 lg:max-h-80" aria-label={`Episode intervals for ${group.title}`}>
                 {members.map((episode, index) => {
                   const active = selected.episode_key === episode.episode_key
                   return <button key={episode.episode_key} type="button" aria-pressed={active} onClick={() => { setSelectedKey(episode.episode_key); setRejectingKey(null); setSelectedEvidenceId(null); setEvidenceTab('screen') }} className={`block w-full rounded-md border p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--tape-focus)] ${active ? 'border-[var(--tape-focus)] bg-[var(--tape-selected)]' : 'border-transparent hover:bg-[var(--tape-paper)]'}`}>
                     <span className="flex items-start gap-2 text-xs"><span className="text-gray-500 dark:text-gray-400">{index + 1}</span><span className="min-w-0 flex-1 truncate" title={episodeDisplayTitle(episode)}>{episodeDisplayTitle(episode)}</span>{!episode.requires_activity_review && <span className="shrink-0 text-[10px] text-gray-500 dark:text-gray-400">Reference only</span>}{episode.requires_activity_review && !pending.has(episode.episode_id) && <Check aria-label="Already reviewed" className="h-3.5 w-3.5 shrink-0 text-green-700" />}</span>
-                    <span className="mt-1 block text-[11px] text-gray-500 dark:text-gray-400">{timeRange(episode.started_at, episode.ended_at, timezone)} · {episode.activity_mode}</span>
+                    <span className="mt-1 block text-[11px] text-gray-500 dark:text-gray-400">{timeRange(episode.started_at, episode.ended_at)} · {episode.activity_mode}</span>
                     <span className="relative mt-2 block h-2 rounded bg-[var(--tape-chip)]">
                       {group.intervals.filter(interval => interval.episode_id === episode.episode_id).map((interval, occurrence) => <span key={occurrence} className="absolute h-2 min-w-[3px] rounded" style={{ left: `${Math.max(0, (Date.parse(interval.started_at) - start) / span * 100)}%`, width: `${Math.max(0, (Date.parse(interval.ended_at) - Date.parse(interval.started_at)) / span * 100)}%`, backgroundColor: `var(--tape-${interval.lane === 'conversation' ? 'conversation' : interval.lane === 'background' ? 'background' : 'activity'})` }} />)}
                     </span>
@@ -123,7 +123,7 @@ export default function SessionStructureReview({ projection, episodes, unstableE
           <div key={selected.episode_id} className="min-w-0 border-t border-[var(--tape-line)] bg-[var(--tape-paper-raised)] p-4 lg:rounded-r-lg lg:border-l lg:border-t-0" aria-label="Selected episode evidence">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Evidence · Episode {members.indexOf(selected) + 1}</p>
             <h4 className="mt-1 break-words text-sm font-semibold leading-5">{episodeDisplayTitle(selected)}</h4>
-            <p className="mt-1 text-xs tabular-nums text-gray-500 dark:text-gray-400">{timeRange(selected.started_at, selected.ended_at, timezone)}</p>
+            <p className="mt-1 text-xs tabular-nums text-gray-500 dark:text-gray-400">{timeRange(selected.started_at, selected.ended_at)}</p>
             <div className="mt-3 max-h-80 overflow-y-auto pr-1">
               <p className="text-xs leading-5 text-gray-700 dark:text-gray-200">{selected.summary ? `${selected.summary.slice(0, 220)}${selected.summary.length > 220 ? '…' : ''}` : 'No episode summary is available.'}</p>
               {selected.summary?.length > 220 && <details className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400"><summary className="cursor-pointer">Full summary</summary><p>{selected.summary}</p></details>}
@@ -134,13 +134,13 @@ export default function SessionStructureReview({ projection, episodes, unstableE
               </div>
               {tab !== 'transcript' && <>
                 {visualEvidence.length > 1 && <select aria-label={tab === 'photo' ? 'Photo source' : 'Screen OCR source'} value={selectedVisual?.evidence_id} onChange={event => setSelectedEvidenceId(event.target.value)} className="mt-2 min-h-9 w-full min-w-0 rounded border border-[var(--tape-line)] bg-[var(--tape-paper)] px-2 text-xs">
-                  {visualEvidence.map(item => <option key={item.evidence_id} value={item.evidence_id}>{item.kind === 'immich' ? 'Photo' : 'Screen OCR'} · {time(item.started_at, timezone)} · {String(item.metadata?.window_name || item.metadata?.app_name || item.excerpt?.slice(0, 80) || item.kind)}</option>)}
+                  {visualEvidence.map(item => <option key={item.evidence_id} value={item.evidence_id}>{item.kind === 'immich' ? 'Photo' : 'Screen OCR'} · {time(item.started_at)} · {String(item.metadata?.window_name || item.metadata?.app_name || item.excerpt?.slice(0, 80) || item.kind)}</option>)}
                 </select>}
                 <div className="[&_img]:mt-2 [&_img]:max-h-44"><EpisodeThumbnail episode={selected} sourceItemId={imageSourceId} /></div>
-                {(selected.has_thumbnail || imageSourceId) && <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">{imageSourceId ? 'Screen capture' : 'Episode preview'}{imageEvidence ? ` · ${time(imageEvidence.started_at, timezone)}` : ''}</p>}
+                {(selected.has_thumbnail || imageSourceId) && <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">{imageSourceId ? 'Screen capture' : 'Episode preview'}{imageEvidence ? ` · ${time(imageEvidence.started_at)}` : ''}</p>}
               </>}
               {excerpt ? <div key={excerpt.evidence_id} className="mt-3 text-xs leading-5">
-                <p className="font-medium text-gray-500 dark:text-gray-400">{tab === 'transcript' ? 'Transcript sample' : tab === 'photo' ? 'Photo description' : 'Screen OCR · text read from the screen'} · {time(excerpt.started_at, timezone)}</p>
+                <p className="font-medium text-gray-500 dark:text-gray-400">{tab === 'transcript' ? 'Transcript sample' : tab === 'photo' ? 'Photo description' : 'Screen OCR · text read from the screen'} · {time(excerpt.started_at)}</p>
                 <p className="mt-1 break-words">{excerpt.excerpt!.replace(/\s+/g, ' ').slice(0, 180)}{excerpt.excerpt!.length > 180 ? '…' : ''}</p>
                 <details className="mt-2 text-gray-500 dark:text-gray-400"><summary className="cursor-pointer">Raw text & source</summary><p className="my-2 break-words text-[11px]">{excerpt.locator?.track_id || excerpt.locator?.capture_source_id || excerpt.source_id}</p><p className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{excerpt.excerpt}</p></details>
               </div> : <p className="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">No transcript or screen text is attached. Recording coverage alone does not verify this activity.</p>}

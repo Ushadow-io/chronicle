@@ -8,7 +8,7 @@ import { speakerApi, timelineApi } from '../services/api'
 import EpisodeDetail from './EpisodeDetail'
 import EpisodeByKey from './EpisodeByKey'
 
-vi.mock('../hooks/useTimelineTimezone', () => ({ useTimelineTimezone: () => ({ timezone: 'Asia/Kolkata' }) }))
+vi.mock('../hooks/useTimelineTimezone', () => ({ useTimelineTimezone: () => ({ timezone: 'Asia/Kolkata', displayTimezone: 'Asia/Kolkata' }) }))
 vi.mock('../components/AskAboutSource', () => ({ default: () => null }))
 
 const episode = {

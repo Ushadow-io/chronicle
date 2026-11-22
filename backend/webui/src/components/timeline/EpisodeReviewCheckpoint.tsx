@@ -10,10 +10,10 @@ import {
 } from '../../services/api'
 import { Button } from '../ui'
 import SessionStructureReview from './SessionStructureReview'
+import { getDisplayTimezone } from '../../utils/datetime'
 
 interface EpisodeReviewCheckpointProps {
   day: string
-  timezone: string
   review: TimelineDayReview | null
   episodeCount: number
   eligibleCount: number
@@ -41,17 +41,15 @@ interface EpisodeReviewCheckpointProps {
 
 function FailedRangeResolution({
   range,
-  timezone,
   busy,
   onDismiss,
 }: {
   range: TimelineDirtyRange
-  timezone: string
   busy: boolean
   onDismiss: (reason: string) => void
 }) {
   const [reason, setReason] = useState('')
-  const label = `${new Date(range.started_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: timezone })}–${new Date(range.ended_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: timezone })}`
+  const label = `${new Date(range.started_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: getDisplayTimezone() })}–${new Date(range.ended_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: getDisplayTimezone() })}`
   const reasonId = `dismiss-range-${range.dirty_range_id}`
 
   return (
@@ -97,7 +95,6 @@ function CountSummary({ episodeCount, eligibleCount, referenceOnlyCount }: Pick<
 
 export default function EpisodeReviewCheckpoint({
   day,
-  timezone,
   review,
   episodeCount,
   eligibleCount,
@@ -148,7 +145,6 @@ export default function EpisodeReviewCheckpoint({
             <FailedRangeResolution
               key={range.dirty_range_id}
               range={range}
-              timezone={timezone}
               busy={dismissingRangeId === range.dirty_range_id}
               onDismiss={reason => onDismissRange(range.dirty_range_id, reason)}
             />
@@ -213,7 +209,7 @@ export default function EpisodeReviewCheckpoint({
           </div>
         </div>
         {!!unstableEpisodes.length && !pendingSuggestions && !groupingInProgress && !unreconciledCount && (
-          <SessionStructureReview projection={projection} episodes={episodes} unstableEpisodes={unstableEpisodes} timezone={timezone} confirmingSessionId={confirmingSessionId} onConfirm={onConfirmStructures} onEdit={onEditEpisode} onNotActivity={onNotActivity} rejectingEpisodeId={rejectingEpisodeId} rejectionError={rejectionError} />
+          <SessionStructureReview projection={projection} episodes={episodes} unstableEpisodes={unstableEpisodes} confirmingSessionId={confirmingSessionId} onConfirm={onConfirmStructures} onEdit={onEditEpisode} onNotActivity={onNotActivity} rejectingEpisodeId={rejectingEpisodeId} rejectionError={rejectionError} />
         )}
         {consolidation?.state === 'failed' && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">Grouping suggestions failed. You can finish without them, or retry from Edit episodes.</p>}
         {confirmationError && <p className="mt-2 text-xs text-red-700 dark:text-red-300">Could not save this session review. {confirmationError.message}</p>}

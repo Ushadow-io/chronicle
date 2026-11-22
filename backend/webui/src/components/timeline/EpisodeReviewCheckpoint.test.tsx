@@ -26,7 +26,6 @@ function renderCheckpoint(overrides: Partial<ComponentProps<typeof EpisodeReview
     <MemoryRouter>
       <EpisodeReviewCheckpoint
         day="2026-02-22"
-        timezone="Asia/Kolkata"
         review={review}
         episodeCount={3}
         eligibleCount={0}

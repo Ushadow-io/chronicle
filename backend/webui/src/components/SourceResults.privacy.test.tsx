@@ -26,7 +26,7 @@ it("a saved exclusion revalidates existing search previews", async () => {
   render(<MemoryRouter initialEntries={["/recordings?q=synthetic"]}>
     <QueryClientProvider client={client}>
       <SourceSearch />
-      <PrivacyIntervals timezone="Asia/Kolkata" intervals={[{
+      <PrivacyIntervals intervals={[{
         source_id: "synthetic-source", source_name: "Test computer", revision: 1,
         started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:01:00Z",
         state: "excluded", label: "Private activity · excluded",
